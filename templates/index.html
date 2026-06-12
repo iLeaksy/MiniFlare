@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniFlare Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="logo">MiniFlare</span>
+    <span class="live-badge">LIVE</span>
+  </div>
+  <div class="topbar-right">
+    Proxy: <strong>localhost:8080</strong>
+    Uptime: <strong id="uptime">0s</strong>
+  </div>
+</div>
+
+<div class="page">
+  <div class="stats-row">
+    <div class="card stat-card">
+      <div class="stat-num" id="s-req">0</div>
+      <div class="stat-label">Total Requests</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-num danger" id="s-quar">0</div>
+      <div class="stat-label">Quarantined</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-num warn" id="s-alerts">0</div>
+      <div class="stat-label">Alerts</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-num" id="s-avgscore">0</div>
+      <div class="stat-label">Avg Threat Score</div>
+    </div>
+  </div>
+
+  <div class="row-2">
+    <div class="card chart-card">
+      <div class="card-header">
+        <span>Live Traffic</span>
+        <span class="sub">KB/s</span>
+      </div>
+      <div class="card-body">
+        <canvas id="trafficChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span>Alert Feed</span>
+        <button class="link-btn" onclick="clearAlerts()">Clear</button>
+      </div>
+      <div class="card-body scroll-body">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Level</th>
+              <th>Time</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody id="alerts-body">
+            <tr class="empty-row"><td colspan="3">No alerts yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="row-2">
+    <div class="card">
+      <div class="card-header">
+        <span>Request Log</span>
+        <span class="sub" id="req-count"></span>
+      </div>
+      <div class="card-body scroll-body">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>IP</th>
+              <th>Method</th>
+              <th>URL</th>
+              <th>Score</th>
+              <th>Decision</th>
+            </tr>
+          </thead>
+          <tbody id="traffic-body">
+            <tr class="empty-row"><td colspan="6">No traffic yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span>Quarantine</span>
+        <span class="sub" id="quar-count"></span>
+      </div>
+      <div class="card-body scroll-body">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>IP</th>
+              <th>Score</th>
+              <th>Since</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="quarantine-body">
+            <tr class="empty-row"><td colspan="5">No quarantined IPs</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="row-2">
+    <div class="card">
+      <div class="card-header">
+        <span>IP Reputation — Top Threats</span>
+      </div>
+      <div class="card-body scroll-body">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>IP</th>
+              <th>Score</th>
+              <th>Requests</th>
+              <th>Tags</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body">
+            <tr class="empty-row"><td colspan="5">No data yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span>Attack Simulators</span>
+      </div>
+      <div class="card-body">
+        <p class="sim-hint">Runs against the proxy on localhost:8080</p>
+        <div class="sim-grid">
+          <button class="sim-btn" onclick="runDemo('burst',    this, 3)">Burst Flood</button>
+          <button class="sim-btn" onclick="runDemo('sqli',     this, 3)">SQLi Scan</button>
+          <button class="sim-btn" onclick="runDemo('xss',      this, 3)">XSS Storm</button>
+          <button class="sim-btn" onclick="runDemo('crawl',    this, 5)">Bot Crawl</button>
+          <button class="sim-btn" onclick="runDemo('headers',  this, 4)">Header Injection</button>
+          <button class="sim-btn" onclick="runDemo('useragent',this, 4)">UA Rotator</button>
+          <button class="sim-btn" onclick="runDemo('slowloris',this,35)">Slow Loris</button>
+          <button class="sim-btn danger-btn" onclick="runDemo('nuke',  this, 32)">&#9762; NUKE (30s)</button>
+          <button class="sim-btn danger-btn" onclick="runDemo('siege', this, 62)" style="font-weight:700;">&#9888; SIEGE (60s)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="/static/dashboard.js"></script>
+</body>
+</html>
